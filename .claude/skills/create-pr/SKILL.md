@@ -48,6 +48,16 @@ containers or services.
 A gate that fails is fixed on the branch, or (only where the checklist allows it) listed in
 the PR body with a follow-up issue. Check that every new or changed module has tests.
 
+Then have the diff reviewed with the `Agent` tool, before the PR exists:
+
+- `convention-reviewer`, always. Give it the base branch.
+- `ui-reviewer`, when the diff changes what users see and there are screenshots of the branch.
+- `pr-review-toolkit:silent-failure-hunter`, if it is installed and the diff changes error
+  handling.
+
+Check each finding against the code. Fix the real ones on the branch and say which you rejected
+and why.
+
 ## 4. Docs
 
 Always run the `update-documentation` skill, whatever the diff, and commit the result after
@@ -62,6 +72,8 @@ gh issue list --repo $REPO --state open --search "<keywords from the diff>" --js
 
 - `Closes #N` only for issues whose **Acceptance** checklist is fully met by this PR.
 - `Refs #N` for partial progress. Say in the body which part is done.
+- Write `Closes #N` as plain text, one keyword per issue (`Closes #1, closes #2`). GitHub ignores
+  it inside backticks or a code block, and the issue stays open.
 
 ## 6. Open the PR
 
@@ -99,3 +111,12 @@ Report the PR URL and the check results. If a check fails, read the log
 (`gh run view <id> --log-failed`) and propose a fix. Never merge the PR unless the user
 explicitly asks. Then use the checklist's merge method, update the base branch locally and
 delete the merged branch with `git branch -d <branch>`.
+
+After the merge, check that every issue the PR should have closed is closed:
+
+```bash
+gh pr view <n> --repo $REPO --json closingIssuesReferences --jq '.closingIssuesReferences[].number'
+gh issue view <N> --repo $REPO --json state --jq .state
+```
+
+Then offer the `close-out` skill, which brings the plan, the issues and the board up to date.

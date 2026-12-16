@@ -11,6 +11,11 @@ produced epics #40–#46.
   `compliance-audit` skill. This audit reports security bugs it comes across but doesn't work
   through that checklist.
 
+## Specialist skills
+
+- **Also call:** `compliance-audit`, when the user wants the GDPR and OWASP matrix renewed too.
+- **Leave out:** nothing.
+
 ## Code explorer
 
 Read in full (all under `backend/`): `app.py`, `main.py`, `lineup/**`, `alembic/env.py`,

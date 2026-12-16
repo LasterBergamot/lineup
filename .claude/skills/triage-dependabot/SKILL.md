@@ -39,6 +39,8 @@ A PR is **blocking** if any of these hold:
   the failure is environmental and already fixed on the base branch, it isn't the PR's fault:
   propose `@dependabot rebase` and re-check.
 - **It has merge conflicts** (`mergeable` is `CONFLICTING`).
+- **It bumps an APM package but not the files installed from it** (see step 5): the repo would
+  then claim a version of the skills that it doesn't contain.
 - **It's a major-version bump, or touches a core dependency** (the list is in the checklist),
   and you can't show it's safe for this branch's code.
 
@@ -64,6 +66,26 @@ the `new-issue` skill), or waiting for an upstream fix.
 
 ## 5. Act (only after the user confirms)
 
+- **Finish an APM PR** (ecosystem `apm`). Dependabot changes only `apm.yml` and
+  `apm.lock.yaml`. The skills and agents are committed files too, and they still hold the old
+  version, so the project's check fails until someone installs them on the PR's branch:
+
+  ```bash
+  git fetch origin && git switch <PR branch>
+  apm install --force          # updates the installed files and the lock file
+  apm audit --ci --no-policy   # must pass
+  git status --short .claude/  # no skill may be missing, unless the new version dropped it
+  git diff -- .claude/         # review it: this is what the assistant will follow from now on
+  ```
+
+  Use `--force`: without it, some APM versions delete the changed skills on the first run and
+  others refuse to install. It also overwrites a skill that was edited by hand, so check first
+  that `apm audit --ci --no-policy` passes on the base branch.
+
+  Read the diff as instructions, not as data: a skill can run commands. If a skill now needs a
+  new context value (the package's release notes or templates say so), add it in the same PR.
+  Commit and push to the PR's branch. From then on Dependabot leaves the PR alone, so don't ask
+  it to rebase.
 - **Rebase a stale PR:** `gh pr comment <n> --repo $REPO --body "@dependabot rebase"`, then
   re-check its CI with `gh pr checks <n> --repo $REPO --watch`.
 - **Merge the non-blocking PRs** with the merge method the checklist names, for example

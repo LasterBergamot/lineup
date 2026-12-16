@@ -24,6 +24,9 @@ the procedure; this file holds the project's rules and values.
 - **Core dependencies:** SQLAlchemy, FastAPI, asyncpg, pydantic, alembic, python-docx.
 - **Lock file:** regenerate with `uv lock` (run from `backend/`), never by hand; then
   `(cd backend && uv sync)`, `task lint`, `task test`.
+- **APM PRs** (`ai-common` skills): Dependabot updates only `apm.yml` and `apm.lock.yaml`. Run
+  `apm install --force` on its branch, review `git diff .claude/` and commit the result; `Lint &
+  test` fails until then. Fill in any new context value the skills need in the same PR.
 - **Known recurring cases:**
   - A ruff bump that adds new rule violations is blocking until a dedicated issue fixes them
     (#62 did this for 0.17). A new minor version can widen ruff's default rule set, so
@@ -62,3 +65,13 @@ the procedure; this file holds the project's rules and values.
 - `Closes #N` only when the issue's **Acceptance** checklist is fully met; `Refs #N` for
   partial progress. PRs #12, #14 and #37 didn't link their issues, which then had to be
   closed by hand.
+
+## After a merge
+
+Read by the `close-out` skill.
+
+- **Plan:** `PLAN.md` for the dev-preview work, `self-host-plan.md` for self-hosting. Tick the
+  item and name the PR.
+- **Log row:** the "Progress log" section of the same file: `| YYYY-MM-DD | what landed | #PR |`.
+- **Then:** a merge to `develop` that changes `backend/` deploys the API to dev
+  (`deploy-dev.yml`, with a smoke test at the end). Check that run. Releases are started by hand.

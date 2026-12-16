@@ -104,3 +104,14 @@ updates:
         update-types:
           - "minor"
           - "patch"
+
+  # The generic skills and agents from ai-common (apm.yml + apm.lock.yaml). Dependabot doesn't
+  # update the installed files under .claude/, so CI stays red until someone runs
+  # `apm install --force` on the PR's branch (.claude/context/pr-checklist.md).
+  - package-ecosystem: "apm"
+    directory: "/"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"

@@ -289,8 +289,8 @@ turn it red; only adding or removing a dependency does, and `task docs:reference
 
 - **Dependency updates**: `.github/dependabot.yml` opens weekly PRs against the `uv`
   ecosystem (`directory: /backend`, i.e. `backend/pyproject.toml`/`backend/uv.lock`), the `docker` ecosystem (`backend/Dockerfile`: the
-  digest-pinned base image and the `uv` image), a second `docker` entry for `frontend/Dockerfile` (the node and Caddy base images), the `docker-compose` ecosystem (`directory: /selfhost`, the digest-pinned images in `selfhost/compose.yml`), the `npm` ecosystem (`directory: /frontend`, i.e. `frontend/package.json`/`frontend/pnpm-lock.yaml`, minor and patch updates grouped into one PR) and the `github-actions` ecosystem (the workflow
-  files). Every ecosystem groups its minor and patch updates into one PR; majors stay separate. Security-alert PRs are governed separately by the repo's "Dependabot security
+  digest-pinned base image and the `uv` image), a second `docker` entry for `frontend/Dockerfile` (the node and Caddy base images), the `docker-compose` ecosystem (`directory: /selfhost`, the digest-pinned images in `selfhost/compose.yml`), the `npm` ecosystem (`directory: /frontend`, i.e. `frontend/package.json`/`frontend/pnpm-lock.yaml`, minor and patch updates grouped into one PR) the `github-actions` ecosystem (the workflow
+  files) and the `apm` ecosystem (the `ai-common` skills; Dependabot changes only `apm.yml` and `apm.lock.yaml`, so someone runs `apm install --force` on the PR's branch, and `Lint & test` fails until then). Every ecosystem groups its minor and patch updates into one PR; majors stay separate. Security-alert PRs are governed separately by the repo's "Dependabot security
   updates" setting (a GitHub repo setting, not a file in this repo).
 - **Secret scanning**: GitHub secret scanning + push protection are already enabled at the
   repo level — no code/config here, just a setting.
@@ -346,30 +346,32 @@ The repo ships skills in `.claude/skills/` for the workflows that repeat. Each o
 Markdown playbook Claude follows when a request matches its description. They exist so these
 procedures run the same way every time instead of being reconstructed from memory.
 
-**Where they come from.** `compliance-audit` and `supabase-smoke` are lineup-only. The other six
-skills and the read-only `convention-reviewer` agent (`.claude/agents/`) are generic: they live in
-the owner's private `ai-common` repo and are installed with [APM](https://github.com/microsoft/apm)
+**Where they come from.** `compliance-audit`, `supabase-smoke` and `self-host` are lineup-only. The other
+skills and the read-only agents (`.claude/agents/`) are generic: they live in
+the owner's `ai-common` repo and are installed with [APM](https://github.com/microsoft/apm)
 (Agent Package Manager). `apm.yml` pins the `ai-common` tag and `apm.lock.yaml` records the
 commit and a hash of every installed file. A generic skill holds only the procedure; it reads
-lineup's values from `.claude/context/` (`issues.md`, `pr-checklist.md`, `docs.md`, `audit.md`),
+lineup's values from `.claude/context/` (`issues.md`, `pr-checklist.md`, `docs.md`, `audit.md`,
+`ui-review.md`),
 so the same skill can serve other projects. The installed copies are committed, which keeps the
-public repo usable without access to `ai-common`. Changing one means changing it in `ai-common`,
-tagging a release and re-running `apm install` here (`.claude/context/claude-code.md`):
+repo usable without APM, and CI fails when they don't match `apm.lock.yaml`. Changing one means changing it in `ai-common`,
+tagging a release and finishing Dependabot's PR with `apm install --force` here (`.claude/context/claude-code.md`):
 
 | Skill | Source |
 |---|---|
-| `compliance-audit`, `supabase-smoke` | lineup |
-| `new-issue`, `create-pr`, `triage-dependabot`, `update-documentation`, `repo-audit`, `setup-project`; agent `convention-reviewer` | `ai-common` (APM) |
+| `compliance-audit`, `supabase-smoke`, `self-host` | lineup |
+| `new-issue`, `create-pr`, `triage-dependabot`, `update-documentation`, `repo-audit`, `close-out`, `setup-project`; agents `convention-reviewer`, `ui-reviewer`, `issue-planner` | `ai-common` (APM) |
 
 What each one does:
 
 | Skill | Model | Use it to |
 |---|---|---|
-| `repo-audit` | opus | audit the whole repo (code, docs/infra/CI, GitHub state) with three parallel explorers, verify the serious findings, then reconcile them with issues and the board — the process behind epics #40–#46 |
+| `repo-audit` | opus | audit the whole repo (code, docs/infra/CI, GitHub state) with three parallel explorers and the installed specialist skills, verify the serious findings, then reconcile them with issues and the board — the process behind epics #40–#46 |
 | `compliance-audit` | opus | check the repo against GDPR, the Hungarian rules and the OWASP baseline (`requirements.md` next to the skill: what is required, why, where to look), then turn the gaps into issues under epic #92. `quick <issue#\|branch>` is a few-minute check of a single feature, run when its implementation starts and as a `create-pr` gate, so privacy work is planned up front rather than found later |
 | `new-issue` | haiku | file or restructure an issue the project's way: Problem/Evidence/Proposal/Acceptance body, `type:`/`area:`/`priority:` labels, milestone, board fields, parent epic, blocked-by links |
 | `triage-dependabot` | sonnet | check Dependabot alerts and PRs and classify each PR as blocking/non-blocking (the pre-PR rule in `.claude/context/pr-checklist.md`) |
 | `create-pr` | sonnet | get a branch PR-ready (Dependabot triage, lint/test/e2e, docs sync) and open the PR with `Closes`/`Refs` links |
+| `close-out` | sonnet | bring the plan, the issues and the board back in line after a merge: checks each issue's acceptance list and drafts the ticks, log rows and closures |
 | `supabase-smoke` | haiku | run the live create/generate/invite/delete smoke test against the dev Supabase project after model or engine changes |
 | `update-documentation` | sonnet | sync `README.md`, the `.claude/` rule and context files, `CLAUDE.md` and `documentation/` after a change |
 | `setup-project` | haiku (high effort) | set up a fresh clone by following `documentation/Setup.md` |

@@ -1,6 +1,6 @@
 ---
 name: repo-audit
-description: Audit the whole repository for bugs, contradicting logic, design flaws, security issues, doc drift and flawed plans, then reconcile the findings with the GitHub issues and project board. Use when asked to audit, review or health-check the repository (not a single diff — use code-review for that), or periodically before planning a new milestone.
+description: Audit the whole repository for bugs, contradicting logic, design flaws, security issues, technical debt, test gaps, accessibility, doc drift and flawed plans, then reconcile the findings with the GitHub issues and project board. Use when asked to audit, review or health-check the repository (not a single diff — use code-review for that), or periodically before planning a new milestone.
 model: opus
 effort: high
 ---
@@ -8,11 +8,14 @@ effort: high
 Audit the repository end to end, verify the serious findings yourself, and turn them into
 GitHub issue changes the user approves. The project's audit setup lives in
 **`.claude/context/audit.md`**: what each explorer reads and hunts for, the repo and board,
-the marker line earlier audits used, and which checks belong to other skills (for example a
-compliance audit). Read it first, so each audit is comparable with the last one.
+the marker line earlier audits used, and which specialist skills to add or leave out. Read it
+first, so each audit is comparable with the last one.
 
-**Read-only until the user approves.** Steps 1–4 change nothing. Every git/`gh` write in
-step 5 needs the user's explicit go-ahead, stage by stage. Approving a plan is not approval
+This is the **umbrella** audit: the explorers find what is specific to this repo, and step 3
+calls the specialist skills that are installed, so no area depends on this file alone.
+
+**Read-only until the user approves.** Steps 1–5 change nothing. Every git/`gh` write in
+step 6 needs the user's explicit go-ahead, stage by stage. Approving a plan is not approval
 for a batch of writes.
 
 ## 1. Context
@@ -37,27 +40,57 @@ context file into each prompt (explorer agents don't load `CLAUDE.md`).
   and alerts, branch protection. Report done-but-open and open-but-done issues, duplicates,
   missing metadata, stale `#N` references and roadmap items with no issue.
 
-## 3. Verify before you trust
+## 3. Call the specialists
 
-Explorer findings are leads, not facts. For every high or P0–P1 finding, read the cited lines
+Go through this table while the explorers run. Invoke each skill that applies with the `Skill`
+tool, and each agent with the `Agent` tool. Give them the scope from the audit context file and
+tell them to **report only**.
+
+| Area | Call | When |
+|------|------|------|
+| Technical debt | skill `engineering:tech-debt` | always |
+| Tests | skill `engineering:testing-strategy` | always: ask for the gaps, not a new strategy |
+| Error handling | agent `pr-review-toolkit:silent-failure-hunter` | there is application code |
+| Test quality | agent `pr-review-toolkit:pr-test-analyzer` | coverage is high, but findings slipped through |
+| Design | skill `engineering:system-design` | a finding questions the architecture |
+| Accessibility | skill `design:accessibility-review` | there is a UI |
+| UI consistency | skill `design:design-system`; agent `ui-reviewer` if screenshots exist | there is a UI |
+| Dependencies | skill `triage-dependabot`, steps 1–4 | always |
+| Assistant setup | skill `claude-md-management:claude-md-improver`, up to its report | there is a `CLAUDE.md` |
+| Security | skill `claude-security:claude-security` | the user agrees to its cost |
+| This project | the skills listed in the audit context file | as listed there |
+
+- **A skill or agent that isn't installed is never a reason to stop.** Cover its area yourself
+  with the explorers' findings, and list it under "Coverage" in the report.
+- **Security scan:** it takes long and uses many tokens. Offer it with its cost, once, and go on
+  without it unless the user says yes.
+- The two `pr-review-toolkit` agents expect a diff. Name the files or packages to read instead.
+- Don't invoke a skill that starts its own edits, commits or issues. Where a skill ends with
+  "apply the changes", stop before that: its proposals go into the report.
+- Drop what the explorers already found, and keep the better evidence.
+
+## 4. Verify before you trust
+
+Explorer and specialist findings are leads, not facts. For every high or P0–P1 finding, read the cited lines
 yourself and reproduce it where that's cheap. Drop or downgrade anything that doesn't hold up.
 Mark what you reproduced as **[verified]**.
 
-## 4. Report and plan (still read-only)
+## 5. Report and plan (still read-only)
 
 Write a plan file with:
 
 1. **Findings:** a P0 table (`# | finding | location`), then P1/P2 grouped by theme.
-2. **Hotfix scope:** only the P0s that are low-risk to fix now, on one branch.
-3. **GitHub changes**, as a reviewable draft: settings, labels, milestones, board fields,
+2. **Coverage:** one row per area from step 3: what checked it, or why it wasn't checked.
+3. **Hotfix scope:** only the P0s that are low-risk to fix now, on one branch.
+4. **GitHub changes**, as a reviewable draft: settings, labels, milestones, board fields,
    edits to existing issues, new epics with sub-issues, relationships. Write every new issue
    body as Problem / Evidence (file:line) / Proposal / Acceptance and end it with the
    project's audit marker line.
-4. **Verification** steps.
+5. **Verification** steps.
 
 Ask the user only the few questions that change the outcome.
 
-## 5. Apply (after approval)
+## 6. Apply (after approval)
 
 - **Hotfix:** follow the project's branch rules, write tests, run the gates from
   `.claude/context/pr-checklist.md`, run `update-documentation`, and open the PR with
@@ -66,5 +99,7 @@ Ask the user only the few questions that change the outcome.
   (settings, labels, milestones, new issues, edits, relationships, board, closures), showing
   the commands and asking before each. Use the `new-issue` skill's recipes. Keep the created
   numbers in a state file so a failed stage can be resumed.
+- **Execution briefs:** for issues that a subagent will carry out, let the `issue-planner` agent
+  write the brief.
 - Finish with a read-only check: no open issue without labels or a milestone, relationships
   as planned, all open issues on the board.
