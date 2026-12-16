@@ -57,6 +57,14 @@ an epic is still open before linking; add new epics if the set changed.
 - Fields: Area (same values as the `area:*` labels), Priority (P0, P1, P2),
   Size (S ≤ half a day, M ≤ 2 days, L bigger), Status (`Todo` for new issues).
 
+## Execution brief
+
+Read by the `issue-planner` agent.
+
+- Needed only when a subagent carries the issue out. Use the agent's default format, and add the
+  result of `compliance-audit quick <issue#>` when the issue touches personal data.
+- Name models by alias (`opus`, `sonnet`, `haiku`), never by version.
+
 ## Gotchas seen here
 
 - Auth work moved from #6 to #39: fix stale `#N` references when replacing a body.
